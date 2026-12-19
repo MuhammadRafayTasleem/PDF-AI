@@ -1,0 +1,78 @@
+# © 2026 Rafay
+name: Build APK
+on:
+  push:
+  workflow_dispatch:
+permissions:
+  contents: write
+env:
+  APP_NAME: PDF Viewer
+  APP_ID: com.rafay.pdfviewer
+concurrency:
+  group: build-apk
+  cancel-in-progress: true
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 21
+      - name: Create Android project
+        run: |
+          npm init -y
+          npm install @capacitor/core@9 @capacitor/cli@9 @capacitor/android@9
+          npx cap init "$APP_NAME" "$APP_ID" --web-dir=www
+          npx cap add android
+      - name: Make app icon
+        continue-on-error: true
+        run: |
+          npm install --prefix /tmp/ic sharp
+          cat > /tmp/icon.js <<'EOF'
+          const sharp = require('/tmp/ic/node_modules/sharp'), fs = require('fs');
+          const svg = fs.readFileSync('icon.svg', 'utf8');
+          const full = Buffer.from(svg);
+          const fg = Buffer.from(svg.replace(/<rect id="bg"[^>]*\/>/, ''));
+          const res = 'android/app/src/main/res/';
+          const sizes = { mdpi: 1, hdpi: 1.5, xhdpi: 2, xxhdpi: 3, xxxhdpi: 4 };
+          (async () => {
+            for (const [d, k] of Object.entries(sizes)) {
+              const dir = res + 'mipmap-' + d + '/', s = Math.round(48 * k), f = Math.round(108 * k);
+              await sharp(full).resize(s, s).png().toFile(dir + 'ic_launcher.png');
+              const c = Buffer.from('<svg xmlns="http://www.w3.org/2000/svg" width="' + s + '" height="' + s + '"><circle cx="' + s / 2 + '" cy="' + s / 2 + '" r="' + s / 2 + '"/></svg>');
+              await sharp(full).resize(s, s).composite([{ input: c, blend: 'dest-in' }]).png().toFile(dir + 'ic_launcher_round.png');
+              await sharp(fg).resize(f, f).png().toFile(dir + 'ic_launcher_foreground.png');
+            }
+            fs.writeFileSync(res + 'values/ic_launcher_background.xml', '<?xml version="1.0" encoding="utf-8"?><resources><color name="ic_launcher_background">#C62828</color></resources>');
+          })();
+          EOF
+          node /tmp/icon.js
+      - name: Sync web files
+        run: npx cap sync android
+      - name: Build APK
+        working-directory: android
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleDebug
+      - uses: actions/upload-artifact@v7
+        continue-on-error: true
+        with:
+          name: app-debug
+          path: android/app/build/outputs/apk/debug/app-debug.apk
+      - name: Publish release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_REPO: ${{ github.repository }}
+        run: gh release create "build-${{ github.run_number }}" android/app/build/outputs/apk/debug/app-debug.apk --title "Build ${{ github.run_number }}" --notes "Debug APK from commit ${{ github.sha }}" --target "${{ github.sha }}"
+
+
+
+
+
+
+

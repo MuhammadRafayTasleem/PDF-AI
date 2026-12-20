@@ -28,6 +28,11 @@ h2{margin:0 0 4px;font:600 20px Georgia,'Noto Serif',serif}
 .tx{flex:1;min-width:0}.tx b,.tx small{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.tx small{color:var(--mut)}
 .x{border:0;background:none;color:var(--mut);font-size:18px;width:44px;height:44px}
 .by{text-align:center;margin-top:32px;font-size:14px}
+.tabs{display:flex;gap:24px;border-bottom:1px solid var(--ln);margin-bottom:6px}
+.tabs button{border:0;background:none;color:var(--mut);font:600 16px system-ui,Roboto,sans-serif;padding:10px 0;border-bottom:3px solid transparent}
+.tabs .on{color:var(--fg);border-bottom-color:var(--acc)}
+.btn{border:0;background:var(--acc);color:#fff;font:600 16px system-ui,Roboto,sans-serif;padding:13px 20px;border-radius:10px}
+#q{width:100%;margin:10px 0 2px;padding:12px 14px;font:16px system-ui,Roboto,sans-serif;border:1px solid var(--ln);border-radius:10px;background:transparent;color:var(--fg)}
 #vw{flex:1;position:relative;min-height:0}
 #sc{position:absolute;inset:0;overflow:auto;touch-action:pan-x pan-y;background:#7d838c}
 #pg{display:flex;flex-direction:column;align-items:center;gap:10px;padding:10px 8px;width:max-content;min-width:100%}
@@ -41,8 +46,10 @@ h2{margin:0 0 4px;font:600 20px Georgia,'Noto Serif',serif}
 <header><button id="back" hidden aria-label="Back">←</button><b id="ttl">PDF Viewer</b><button id="nt" hidden aria-label="Night mode">☾</button><button id="zo" hidden aria-label="Zoom out">−</button><button id="zi" hidden aria-label="Zoom in">+</button></header>
 <main id="home">
 <div class="top"><svg viewBox="0 0 512 512" aria-hidden="true"><rect width="512" height="512" rx="112" fill="#C62828"/><path d="M170 148a28 28 0 0 1 28-28h96l48 48v196a28 28 0 0 1-28 28H198a28 28 0 0 1-28-28z" fill="#fff"/><path d="M294 120l48 48h-20a28 28 0 0 1-28-28z" fill="#F4B8B8"/><g fill="#D5D9DE"><rect x="198" y="198" width="116" height="12" rx="6"/><rect x="198" y="224" width="88" height="12" rx="6"/><rect x="198" y="250" width="116" height="12" rx="6"/></g><rect x="170" y="288" width="172" height="62" fill="#C62828"/><path d="M197 335V303h14a9 9 0 0 1 0 18h-14M241 303h8a16 16 0 0 1 16 16 16 16 0 0 1-16 16h-8zM285 335V303h24M285 319h18" fill="none" stroke="#fff" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/></svg><div><h1>PDF Viewer</h1><p>Read PDFs offline on your phone</p></div></div>
-<label class="open">Open a PDF<input id="f" type="file" accept="application/pdf,.pdf" hidden></label>
-<h2>Recent files</h2><div id="list"></div>
+<label class="open" id="openbtn">Open a PDF<input id="f" type="file" accept="application/pdf,.pdf" hidden></label>
+<div class="tabs"><button id="t1" class="on">Recent</button><button id="t2">On this phone</button></div>
+<div id="list"></div>
+<div id="phone" hidden><div id="acc" hidden><p>To show the PDFs on your phone, PDF Viewer needs permission to access your files.</p><button class="btn" id="allow">Allow file access</button></div><div id="pl" hidden><input id="q" type="search" placeholder="Search PDFs"><div id="pf"></div></div><p id="nn" class="mut" hidden>The list of PDFs on your phone works in the installed Android app.</p></div>
 <p class="by">Made by Rafay</p>
 </main>
 <div id="vw" hidden><div id="sc"><div id="pg"></div></div><button id="pi" aria-label="Go to page"></button></div>
@@ -215,16 +222,4 @@ async function img(x,X,G){
   s2=c}
  X.save();X.transform(1/iw,0,0,-1/ih,0,1);X.globalAlpha=G.fa;X.imageSmoothingQuality='high';X.drawImage(s2,0,0);X.restore()}
 const G0={fc:'rgb(0,0,0)',sc:'rgb(0,0,0)',fa:1,sa:1,font:null,fs:1,tc:0,tw:0,th:1,tl:0,rise:0,tr:0,fcf:'',scf:''};
-async function exec(txt,res,X,G,dp,t){
- res=R(res);const lx=new Lx(txt,0,0),stk=[];let a=[],cl=null,tm=[1,0,0,1,0,0],tlm=tm,n=0,px=0,py=0,sx=0,sy=0;
- const mw=(F,ch)=>{let w=F.mc.get(ch);if(w===undefined){X.font=F.font;w=X.measureText(ch).width;F.mc.set(ch,w)}return w};
- const mv=(x,y)=>{tlm=[tlm[0],tlm[1],tlm[2],tlm[3],x*tlm[0]+y*tlm[2]+tlm[4],x*tlm[1]+y*tlm[3]+tlm[5]];tm=tlm};
- const adv=d=>{tm=[tm[0],tm[1],tm[2],tm[3],tm[4]+d*tm[0],tm[5]+d*tm[1]]};
- const pt=(f,s,r)=>{if(f){X.globalAlpha=G.fa;X.fillStyle=G.fc;X.fill(r||'nonzero')}if(s){X.globalAlpha=G.sa;X.strokeStyle=G.sc;X.stroke()}X.globalAlpha=1;if(cl){X.clip(cl);cl=null}X.beginPath()};
- const show=s=>{const F=G.font;if(!F)return;const two=F.two;
-  for(let i=0;i<s.length;i+=two?2:1){
-   const c=two?(s.charCodeAt(i)<<8|s.charCodeAt(i+1)):s.charCodeAt(i),ch=F.ch(c);
-   let w=F.w[c];if(w===undefined)w=two||F.hasW?F.dw:ch?mw(F,ch)*10:500;
-   if(ch&&ch!==' '&&ch!=='\u00a0'&&G.tr%4!==3){
-    const m=mul([G.fs*G.th,0,0,G.fs,0,G.rise],tm),q=mw(F,ch);
-    X.save();X.transform(m[0],m[1],m[2],m[3],m[4],m[5]);X.scale(.01,-.01);if(q>0)X.scale(Math.min(1.4,Math.ma
+async function exec(txt,res,X,G,dp,t)
